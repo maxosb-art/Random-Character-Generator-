@@ -1,23 +1,14 @@
-# Fantasy Character Generator (expanded version)
-# page flow: home -> fantasy world -> character -> looks & personality
-# -> background -> summary -> generate -> story -> write your ending
-# -> final options
-#
-# IMPORTANT: run make_images.py ONE time first so the "images" folder exists
-# (the images folder has to be in the same folder as this file)
+# Fantasy Character Generator
+# pages go: home -> world -> character -> looks -> background -> summary
+# -> story -> write your own ending -> final options
 
 import random  # random.choice picks one thing out of a list
 from dataclasses import dataclass
-from drafter import *  # Page, Button, TextBox, TextArea, SelectBox, CheckBox, Image...
+from drafter import *  # Page, Button, TextBox, TextArea, SelectBox, CheckBox...
 
 
-# ---------------------------------------------------------------------------
-# dataclasses
-# ---------------------------------------------------------------------------
-
-# one Character object = one finished character
-# story is a list of strings (one string per paragraph) so the results page
-# can loop over it and show every paragraph
+# one Character = one finished character
+# story is a list of strings, one per paragraph, so i can loop over it later
 @dataclass
 class Character:
     name: str
@@ -33,13 +24,12 @@ class Character:
     social_status: str
     appearance: str
     companion: str
-    companion_kind: str  # "owl", "fox", "dragon", "dog" or "none" (for the picture)
     rival: str
     story: list[str]
     ending_note: str  # the text the user types at the very end
 
 
-# state is the website's memory
+# the website's memory
 @dataclass
 class State:
     player_name: str
@@ -63,28 +53,7 @@ class State:
     character_history: list[Character]
 
 
-# ---------------------------------------------------------------------------
-# helper functions (these are NOT routes, they just return values)
-# ---------------------------------------------------------------------------
-
-# returns the picture file name for a fantasy world
-def world_picture(fantasy_type: str) -> str:
-    if fantasy_type == "Dark Fantasy":
-        return "images/world_dark.png"
-    elif fantasy_type == "Fairy Tale Fantasy":
-        return "images/world_fairy.png"
-    else:
-        return "images/world_classic.png"
-
-
-# returns the picture file name for a class
-# lower() makes "Mage" into "mage" so it matches the file name
-def class_picture(character_class: str) -> str:
-    return "images/" + character_class.lower() + ".png"
-
-
-# if the user picked "Surprise Me" choose a random option, otherwise keep
-# what they picked
+# if they picked "Surprise Me" choose randomly, otherwise keep their pick
 def pick_or_random(choice: str, options: list[str]) -> str:
     if choice == "Surprise Me":
         return random.choice(options)
@@ -92,7 +61,7 @@ def pick_or_random(choice: str, options: list[str]) -> str:
         return choice
 
 
-# a sentence about how the character was trained, based on their class
+# training sentence for each class
 def class_training(character_class: str) -> str:
     if character_class == "Mage":
         return ("As a child they kept finding strange glowing letters in the "
@@ -128,7 +97,7 @@ def class_training(character_class: str) -> str:
                 "sword and prayer.")
 
 
-# a sentence about their social status
+# sentence for social status
 def status_line(social_status: str) -> str:
     if social_status == "Noble Family":
         return "Growing up in a noble house meant tutors, feasts, and a lot of expectations."
@@ -140,7 +109,7 @@ def status_line(social_status: str) -> str:
         return "Growing up as a commoner meant long days of hard work, but also close friends."
 
 
-# a sentence about their personality
+# sentence for personality
 def personality_line(personality: str) -> str:
     if personality == "Brave":
         return "Their courage is famous, though it sometimes pulls them into fights they should have avoided."
@@ -156,16 +125,11 @@ def personality_line(personality: str) -> str:
         return "They joke when nervous, which means they joke a lot."
 
 
-# ---------------------------------------------------------------------------
-# route 1: home page
-# ---------------------------------------------------------------------------
+# home page
 @route
 def index(state: State) -> Page:
     return Page(state, [
         Header("The Fantasy Character Generator"),
-        Image("images/world_classic.png", width=200),
-        Image("images/world_dark.png", width=200),
-        Image("images/world_fairy.png", width=200),
         "\nWelcome to your own fantasy world!\n",
         "Pick some options and we'll mix them with random details to write "
         "your character's story.\n",
@@ -176,7 +140,7 @@ def index(state: State) -> Page:
     ])
 
 
-# route 2: save the player's name
+# saves the player's name
 @route
 def save_player_name(state: State, player_name: str) -> Page:
     if player_name.strip() == "":
@@ -186,15 +150,12 @@ def save_player_name(state: State, player_name: str) -> Page:
     return fantasy_type(state)
 
 
-# ---------------------------------------------------------------------------
-# route 3: pick the world
-# ---------------------------------------------------------------------------
+# pick the world
 @route
 def fantasy_type(state: State) -> Page:
     return Page(state, [
         Header("Step 1: Choose Your Fantasy World"),
         "Welcome, " + state.player_name + "!\n",
-        Image(world_picture(state.fantasy_type), width=300),
         "\nClassic Fantasy: discovery, magic, and adventure.\n",
         "Dark Fantasy: secrets and hard choices.\n",
         "Fairy Tale Fantasy: talking animals, enchanted forests, and happy endings.\n",
@@ -207,31 +168,23 @@ def fantasy_type(state: State) -> Page:
     ])
 
 
-# route 4: save the world
+# saves the world
 @route
 def save_fantasy_type(state: State, chosen_fantasy_type: str) -> Page:
     state.fantasy_type = chosen_fantasy_type
     return character_options(state)
 
 
-# ---------------------------------------------------------------------------
-# route 5: character options
-# I show every class picture using a for loop. The loop builds a list called
-# content first, then I add the rest of the page to it.
-# ---------------------------------------------------------------------------
+# character options page
 @route
 def character_options(state: State) -> Page:
     content = [
-        Header("Step 2: Choose Your Character"),
-        "Here are the classes you can pick from:\n"
+        Header("Step 2: Choose Your Character")
     ]
 
     class_list = ["Mage", "Ranger", "Healer", "Bard",
                   "Knight", "Scholar", "Rogue", "Paladin"]
-    for a_class in class_list:
-        content.append(Image(class_picture(a_class), width=90))
-
-    content.append("\nCharacter name (leave blank for a random name):")
+    content.append("Character name (leave blank for a random name):")
     content.append(TextBox("chosen_name", state.character_name,
                            placeholder="Example: Aria Stormwind"))
     content.append("\nCharacter gender:")
@@ -258,7 +211,7 @@ def character_options(state: State) -> Page:
     return Page(state, content)
 
 
-# route 6: save character options
+# saves the character options
 @route
 def save_character_options(state: State, chosen_name: str, chosen_gender: str,
                            chosen_race: str, chosen_class: str,
@@ -272,15 +225,12 @@ def save_character_options(state: State, chosen_name: str, chosen_gender: str,
     return character_looks(state)
 
 
-# ---------------------------------------------------------------------------
-# route 7: looks and personality (new page)
-# "Surprise Me" in each dropdown means pick randomly later
-# ---------------------------------------------------------------------------
+# looks and personality page
+# "Surprise Me" just means pick randomly later in build_character
 @route
 def character_looks(state: State) -> Page:
     return Page(state, [
         Header("Step 3: Looks and Personality"),
-        Image(class_picture(state.character_class), width=200),
         "\nHair:",
         SelectBox("chosen_hair",
                   ["Surprise Me", "dark braided hair", "short silver hair",
@@ -315,7 +265,7 @@ def character_looks(state: State) -> Page:
     ])
 
 
-# route 8: save looks
+# saves the looks
 @route
 def save_character_looks(state: State, chosen_hair: str, chosen_eyes: str,
                          chosen_clothing: str, chosen_personality: str,
@@ -328,9 +278,7 @@ def save_character_looks(state: State, chosen_hair: str, chosen_eyes: str,
     return character_background(state)
 
 
-# ---------------------------------------------------------------------------
-# route 9: background
-# ---------------------------------------------------------------------------
+# background page
 @route
 def character_background(state: State) -> Page:
     return Page(state, [
@@ -354,7 +302,7 @@ def character_background(state: State) -> Page:
     ])
 
 
-# route 10: save background
+# saves the background
 @route
 def save_character_background(state: State, chosen_homeland: str,
                               chosen_family_background: str,
@@ -371,9 +319,7 @@ def save_character_background(state: State, chosen_homeland: str,
     return generate_character(state)
 
 
-# ---------------------------------------------------------------------------
-# route 11: summary before generating
-# ---------------------------------------------------------------------------
+# summary page before generating
 @route
 def generate_character(state: State) -> Page:
     if state.character_name == "":
@@ -383,8 +329,6 @@ def generate_character(state: State) -> Page:
 
     return Page(state, [
         Header("Step 5: Ready to Generate"),
-        Image(world_picture(state.fantasy_type), width=200),
-        Image(class_picture(state.character_class), width=200),
         "\nName: " + shown_name + "\n",
         "Fantasy world: " + state.fantasy_type + "\n",
         "Gender: " + state.gender + "\n",
@@ -405,13 +349,10 @@ def generate_character(state: State) -> Page:
     ])
 
 
-# ---------------------------------------------------------------------------
-# route 12: build the character (all the random stuff + the long story)
-# ---------------------------------------------------------------------------
+# builds the character, all the random stuff and the story happens here
 @route
 def build_character(state: State) -> Page:
-    # ----- name -----
-    # use the name the user typed. if they left it blank pick a random one
+    # use the name they typed, or pick a random one if it's blank
     if state.character_name != "":
         name = state.character_name
     elif state.gender == "Woman":
@@ -421,7 +362,6 @@ def build_character(state: State) -> Page:
     else:
         name = random.choice(["Ash", "Sage", "River", "Ari", "Morgan"])
 
-    # ----- appearance -----
     hair = pick_or_random(state.hair,
                           ["dark braided hair", "short silver hair",
                            "curly auburn hair", "long black hair",
@@ -439,8 +379,8 @@ def build_character(state: State) -> Page:
                              "a worn leather spellbook", "a trusty sword",
                              "a pair of throwing daggers", "a battered lute"])
 
-    # the first part of the sentence is the same, only the ending changes
-    # setting is a sentence used in the story later
+    # only the ending of each sentence changes between worlds
+    # setting gets used in the story later
     if state.fantasy_type == "Dark Fantasy":
         appearance = ("Their race is " + state.race + ", and they have " + hair + ", " + eyes +
                       ", and wear " + clothing +
@@ -462,8 +402,6 @@ def build_character(state: State) -> Page:
                                    "understanding forgotten languages",
                                    "finding hidden paths"])
 
-    # ----- companion -----
-    companion_kind = "none"
     if state.include_companion:
         companion_kind = random.choice(["owl", "fox", "dragon", "dog"])
         if companion_kind == "owl":
@@ -477,7 +415,6 @@ def build_character(state: State) -> Page:
     else:
         companion = "No companion was selected."
 
-    # ----- rival -----
     if state.has_rival:
         rival = random.choice(["a former friend who became a competitor",
                                "a mysterious traveler with the same goal",
@@ -495,7 +432,7 @@ def build_character(state: State) -> Page:
         if last_letter != "." and last_letter != "!" and last_letter != "?":
             family_story = family_story + "."
 
-    # ----- the quest, the trial, and the ending depend on the world -----
+    # quest, trial, and ending change depending on the world
     if state.fantasy_type == "Dark Fantasy":
         quest = random.choice(["a cursed crown that whispers to anyone who touches it",
                                "a vanished village that appears only under a blood moon",
@@ -527,52 +464,51 @@ def build_character(state: State) -> Page:
                                 "The hidden city opened its gates, and the whole world looked a little brighter.",
                                 "The egg hatched on the mountaintop, and the dragon bowed to its rescuer."])
 
-    # ----- the story: one string per paragraph -----
-    # I make an empty list and add one paragraph at a time with append
+    # start with an empty list and append one paragraph at a time
     story = []
 
-    # paragraph 1: origins
+    # where they come from
     story.append(name + " the " + state.race + " was born in " + state.homeland +
                  ", a land with many stories. " + family_story + " " +
                  status_line(state.social_status) + " " + setting)
 
-    # paragraph 2: training
+    # training
     story.append(class_training(state.character_class) + " Over the years, " +
                  name + " grew into a skilled " + state.character_class +
                  " who was known for " + state.primary_ability + " and for " +
                  extra_ability + ".")
 
-    # paragraph 3: personality and gear
+    # personality and gear
     story.append(personality_line(state.personality) + " " + name + " never "
                  "goes anywhere without " + weapon + ", which has been "
                  "through more adventures than most people have heard of.")
 
-    # paragraph 4: the call to adventure
+    # the call to adventure
     story.append("One evening, a messenger arrived with news about " + quest +
                  ". Everyone else said it was too dangerous. " + name +
                  " packed a bag, said goodbye to " + state.homeland +
                  ", and set out before sunrise.")
 
-    # paragraph 5: companion (only if they picked one)
+    # companion, only if they picked one
     if state.include_companion:
         story.append("Not long after leaving, " + name + " met " + companion +
                      ". The two became close friends, and the companion "
                      "turned out to be very good at finding trouble, and "
                      "sometimes good at finding the way out of it.")
 
-    # paragraph 6: rival (only if they picked one)
+    # rival, only if they picked one
     if state.has_rival:
         story.append("The journey was made harder by " + rival + ". Every "
                      "time " + name + " found a clue, the rival seemed to "
                      "be one step behind, or one step ahead.")
 
-    # paragraph 7: the trial
+    # the trial
     story.append("Deep into the journey, " + name + " faced " + trial +
                  ". It was the hardest moment so far. Using " +
                  state.primary_ability + " and " + weapon + ", " + name +
                  " pushed through and kept going.")
 
-    # paragraph 8: the final challenge (uses the class again)
+    # final challenge, changes with the class
     if state.character_class == "Mage" or state.character_class == "Scholar":
         story.append("At the final gate, no sword could help, only knowledge. " +
                      name + " calmly spoke the old words and the gate "
@@ -586,33 +522,30 @@ def build_character(state: State) -> Page:
                      "good timing, and a little bit of luck to slip past "
                      "every defense.")
 
-    # paragraph 9: ending
+    # ending
     story.append(ending)
 
-    # paragraph 10: epilogue
+    # epilogue
     story.append("Epilogue: Years later, people in " + state.homeland +
                  " still tell the tale of " + name + ", the " +
                  state.personality.lower() + " " + state.character_class +
                  ". And the story, as everyone knows, is not quite over yet.")
 
-    # ----- make the Character object -----
-    # order here has to match the order of the fields in the dataclass
-    # the last value is the ending note, which starts empty
+    # order has to match the Character fields, last one is the ending note
+    # which starts out empty
     new_character = Character(name, state.fantasy_type, state.gender, state.race,
                               state.character_class, state.primary_ability,
                               state.personality, weapon, state.homeland,
                               family_story, state.social_status, appearance,
-                              companion, companion_kind, rival, story, "")
+                              companion, rival, story, "")
 
     state.current_character = new_character
     state.character_history.append(new_character)
     return character_results(state)
 
 
-# ---------------------------------------------------------------------------
-# route 13: results page (with pictures and the full story)
-# the for loop at the bottom shows every paragraph in the story list
-# ---------------------------------------------------------------------------
+# results page
+# loops through the story list to show every paragraph
 @route
 def character_results(state: State) -> Page:
     character = state.current_character
@@ -620,9 +553,6 @@ def character_results(state: State) -> Page:
     content = [
         Header("Your Character Has Been Created!"),
         Header(character.name),
-        Image(class_picture(character.character_class), width=220),
-        Image(world_picture(character.fantasy_type), width=220),
-        Image("images/companion_" + character.companion_kind + ".png", width=220),
         "\nFantasy type: " + character.fantasy_type + "\n",
         "Gender: " + character.gender + "\n",
         "Race: " + character.race + "\n",
@@ -644,7 +574,7 @@ def character_results(state: State) -> Page:
     for paragraph in character.story:
         content.append(paragraph + "\n")
 
-    # show the user's own ending text if they already wrote one
+    # only show this if they wrote an ending already
     if character.ending_note != "":
         content.append(Header("Your Ending"))
         content.append(character.ending_note + "\n")
@@ -657,10 +587,8 @@ def character_results(state: State) -> Page:
     return Page(state, content)
 
 
-# ---------------------------------------------------------------------------
-# route 14: write your own text at the end of the story
-# the TextArea name has to match the parameter in save_ending
-# ---------------------------------------------------------------------------
+# lets the user type their own text at the end of the story
+# TextArea name has to match the parameter in save_ending
 @route
 def write_ending(state: State) -> Page:
     return Page(state, [
@@ -674,17 +602,14 @@ def write_ending(state: State) -> Page:
     ])
 
 
-# route 15: save the ending text onto the character
+# saves the ending text onto the character
 @route
 def save_ending(state: State, ending_text: str) -> Page:
     state.current_character.ending_note = ending_text.strip()
     return character_results(state)
 
 
-# ---------------------------------------------------------------------------
-# route 16: final options
-# loops through every Character and shows a picture and a summary
-# ---------------------------------------------------------------------------
+# final options page, loops through every character made so far
 @route
 def final_options(state: State) -> Page:
     content = [
@@ -695,7 +620,6 @@ def final_options(state: State) -> Page:
     ]
 
     for character in state.character_history:
-        content.append(Image(class_picture(character.character_class), width=100))
         content.append(character.name + " - " + character.race + " " +
                        character.character_class + " (" +
                        character.fantasy_type + ")\n")
@@ -707,9 +631,7 @@ def final_options(state: State) -> Page:
     return Page(state, content)
 
 
-# ---------------------------------------------------------------------------
-# route 17: reset choices for a new character (history stays)
-# ---------------------------------------------------------------------------
+# resets the choices for a new character, history stays
 @route
 def new_character(state: State) -> Page:
     state.character_name = ""
@@ -731,14 +653,14 @@ def new_character(state: State) -> Page:
     return fantasy_type(state)
 
 
-# start the site (this has to be the last thing in the file)
-# State(...) values are in the same order as the State dataclass fields
+# has to be the last thing in the file
+# State values are in the same order as the dataclass fields
 start_server(
     State("", "", "Classic Fantasy", "Woman", "Human", "Ranger", "Nature Magic",
           "Surprise Me", "Surprise Me", "Surprise Me", "Brave", "Surprise Me",
           "", "", "Commoner", False, False,
           Character("Not generated yet", "", "", "", "", "", "", "", "", "", "",
-                    "", "", "none", "", [], ""),
+                    "", "", "", [], ""),
           []),
     site_title="Fantasy Character Generator",
     theme="yorha"
